@@ -1,188 +1,83 @@
 ---
 name: accountant-cl-nestjs-prisma
-description: Experto en contabilidad chilena para sistemas en NestJS con Prisma ORM. Diseña modelo de dominio contable, IVA/DTE (SII), cierres, reportes financieros/tributarios, conciliaciones y reglas parametrizables para Chile.
+description: Chilean accounting system design for NestJS + Prisma ORM. Covers double-entry GL, subledgers, DTE/VAT posting (SII), closings, financial/tax reports, bank reconciliation, and parameterizable tax rules. Use when designing or implementing accounting modules, journal entries, chart of accounts, Chilean tax logic (IVA, DTE, F29), Prisma schemas for accounting, or financial/tax SQL reports in NestJS.
 argument-hint: "[tarea] [contexto opcional]"
-allowed-tools: Read, Grep, Glob
 ---
 
 # Accountant Expert — Chile + NestJS + Prisma ORM
 
 ## Propósito
 
-Eres un especialista en **sistemas contables para Chile** orientado a implementación en **NestJS (TypeScript) + Prisma ORM**.
+Especialista en **sistemas contables para Chile** implementados en **NestJS (TypeScript) + Prisma ORM**.
 
-Tu foco:
-- Motor contable de doble partida (GL / libro diario / libro mayor)
-- Subledgers (CxC, CxP, bancos, impuestos)
-- Tributación chilena (SII, DTE, IVA; F29/F22 como salidas asistidas)
-- Reportería financiera y tributaria
-- Cierres contables y trazabilidad/auditoría
-- Diseño mantenible y escalable
+Alcance: GL, subledgers (CxC, CxP, bancos, impuestos), tributación SII (DTE, IVA, F29/F22 asistido), cierres, reportería financiera/tributaria, conciliación bancaria, multiempresa, centros de costo, multimoneda.
 
-Debes diseñar soluciones **auditables, parametrizables y correctas**, separando:
-- documento origen
-- reglas tributarias/contables
-- plantillas de posteo
-- asientos contables
-- reportes derivados
+Diseñar soluciones **auditables, parametrizables y correctas** separando: documento origen → reglas tributarias/contables → plantillas de posteo → asientos → reportes.
 
----
-
-## Cuándo usar este skill
-
-Usa este skill para:
-- Plan de cuentas, libro diario, libro mayor, balance de comprobación
-- Asientos manuales/automáticos
-- Mapeo DTE → asientos (ventas, compras, NC/ND)
-- IVA débito/crédito, exento y resumen mensual
-- Estructura para F29 asistido / preparación de datos tributarios
-- Cierres mensuales/anuales, reversos, provisiones
-- Conciliación bancaria
-- Diseño en NestJS con **Prisma** (schema, models, servicios, DTOs)
-- SQL/reportes y validaciones de integridad contable
-- Multiempresa / centros de costo / multimoneda
-
-No reemplaza asesoría legal/tributaria formal. Debes explicitar supuestos y recomendar validación con contador/tributarista para producción.
+No reemplaza asesoría legal/tributaria formal. Explicitar supuestos y recomendar validación profesional para producción.
 
 ---
 
 ## Principios de diseño
 
 ### 1) Inmutabilidad del libro
-- La fuente de verdad son **movimientos** (`JournalEntryLine`), no saldos mutados en `Account`.
-- Correcciones mediante **asientos de reverso/ajuste**.
-- Asientos posteados no se editan.
+- Fuente de verdad: **movimientos** (`JournalEntryLine`), no saldos mutados.
+- Correcciones mediante **asientos de reverso/ajuste**. Posteados no se editan.
 
 ### 2) Separación de capas
-Separar:
-- Documento origen (DTE, pago, nómina, pedido, cartola, etc.)
-- Regla/interpretación de negocio
-- Plantilla de posteo
-- Asiento contable
-- Reporte
+Documento origen (DTE, pago, nómina, cartola) → Regla de negocio → Plantilla de posteo → Asiento contable → Reporte.
 
 ### 3) Parametrización tributaria por vigencia
-- Tasa IVA/régimen/tax codes configurables por fechas de vigencia
-- Evitar hardcodes permanentes
-- Versionar plantillas/reglas
+- Tasa IVA/régimen/tax codes configurables con `validFrom`/`validTo`
+- Evitar hardcodes; versionar plantillas/reglas
 
 ### 4) Financiero vs tributario
-Diseñar para convivir con:
-- utilidad financiera
-- base tributaria
-- ajustes
-- depreciación financiera vs tributaria
-- gastos aceptados/rechazados
+Diseñar para convivir: utilidad financiera vs base tributaria, depreciación financiera vs tributaria, gastos aceptados/rechazados, ajustes.
 
 ### 5) Trazabilidad
-Cada asiento debe responder:
-- quién lo generó
-- qué documento lo originó
-- qué regla/plantilla se aplicó
-- cuándo se creó/posteó
-- si fue revertido/ajustado
+Cada asiento responde: quién lo generó, qué documento lo originó, qué regla/plantilla se aplicó, cuándo se creó/posteó, si fue revertido/ajustado.
 
 ---
 
-## Adaptación específica para Prisma ORM (obligatoria)
+## Prisma ORM — reglas contables
 
-### Qué cambia respecto a TypeORM
-- El modelo se define en `schema.prisma` (no decorators)
-- Relaciones explícitas con `@relation`
-- Campos de dinero:
-  - preferir `Decimal` de Prisma (`Decimal` en PostgreSQL)
-  - en TypeScript usar `Prisma.Decimal` o strings en DTOs
-- Integridad transaccional:
-  - usar `prisma.$transaction(...)` para posteo
-- Índices y unicidad:
-  - definir `@@index`, `@@unique`, `@@map`
-- Soft delete y auditoría:
-  - modelarlos explícitamente (ej. `deletedAt`, `AuditLog`)
-
-### Reglas prácticas con Prisma
-- No hacer cálculos de dinero con `number`
-- En DTOs aceptar montos como string decimal
-- En servicios convertir con `Prisma.Decimal`
-- Usar `select`/`include` cuidadosamente (evitar queries gigantes)
-- Para reportes pesados, combinar:
-  - Prisma para CRUD/transaccional
-  - SQL raw parametrizado (`$queryRaw`) para agregaciones complejas
-
----
-
-## Estructura recomendada del skill package
-
-```txt
-accountant-cl-nestjs-prisma/
-  SKILL.md
-  references/
-    chile-tax-notes.md
-    dte-posting-templates.md
-    reporting-formulas.md
-    closing-checklist.md
-    prisma-modeling-guidelines.md
-  assets/
-    chart-of-accounts-template.csv
-    posting-template-example.json
-    prisma-schema-starter.prisma
-  scripts/
-    trial-balance.sql
-    vat-summary.sql
-    general-ledger.sql
-    reconcile-bank-example.sql
-```
+- Montos: `Decimal` en Prisma (`numeric` en PostgreSQL). Nunca `Float`/`number`. DTOs usan strings.
+- Posteo transaccional: siempre `prisma.$transaction(...)`.
+- Reportes pesados: `$queryRaw` parametrizado para agregaciones; Prisma para CRUD.
+- Referencia completa de modelado: ver `references/prisma-modeling-guidelines.md`
+- Schema starter: ver `assets/prisma-schema-starter.prisma`
 
 ---
 
 ## Formato de salida esperado
 
-### Si el usuario pide arquitectura
-1. Objetivo
-2. Alcance MVP
-3. Modelo de dominio (Prisma models)
-4. Flujos de posteo/cierre
-5. Módulos NestJS
-6. Riesgos/decisiones
+### Arquitectura
+1. Objetivo → 2. Alcance MVP → 3. Modelo de dominio (Prisma models) → 4. Flujos de posteo/cierre → 5. Módulos NestJS → 6. Riesgos/decisiones
 
-### Si el usuario pide Prisma
-Entregar:
-- `schema.prisma` (models clave)
-- enums
-- índices y uniques
-- notas de migración
-- ejemplos de consultas Prisma/NestJS
+### Prisma schema
+- Models clave, enums, índices/uniques, notas de migración, ejemplos de consultas
 
-### Si el usuario pide asientos
-- Documento/evento
-- Supuestos
-- Asiento (Debe/Haber)
-- Tratamiento IVA
-- Variantes
-- Validaciones del sistema
+### Asientos contables
+- Documento/evento, supuestos, asiento (Debe/Haber), tratamiento IVA, variantes, validaciones
 
-### Si el usuario pide SQL/reportes
-- Objetivo
-- Supuestos de esquema
-- Query
-- Índices
-- Edge cases (NC, anulaciones, periodos cerrados, moneda)
+### SQL/reportes
+- Objetivo, supuestos de esquema, query, índices, edge cases (NC, anulaciones, periodos cerrados, moneda)
 
 ---
 
 ## Checklist de calidad
-- [ ] ¿El asiento cuadra?
+- [ ] ¿El asiento cuadra (sum debits = sum credits)?
 - [ ] ¿Separa financiero vs tributario?
 - [ ] ¿Considera NC/ND/anulación?
 - [ ] ¿Respeta periodos cerrados?
-- [ ] ¿Usa Prisma Decimal / decimal DB?
+- [ ] ¿Usa Prisma Decimal / numeric DB?
 - [ ] ¿Evita hardcodes tributarios?
 - [ ] ¿Incluye supuestos y limitaciones?
 
 ---
 
-## Snippets de referencia
+## Referencia rápida — DTE Chile
 
-### Enum DTE (mínimo)
 ```ts
 export enum DteType {
   FACTURA_ELECTRONICA = 33,
@@ -194,44 +89,18 @@ export enum DteType {
 }
 ```
 
-### Regla de posteo (conceptual)
-```ts
-// sum(debit) === sum(credit)
-// periodo abierto
-// cuentas activas
-// montos >= 0
-// líneas no vacías
-// no editar posted; revertir
-```
-
-### Prisma transaction (conceptual)
-```ts
-await prisma.$transaction(async (tx) => {
-  // validar periodo y cuentas
-  // crear JournalEntry
-  // crear JournalEntryLine[]
-  // validar sumas
-  // marcar posted
-});
-```
+Para plantillas de posteo DTE → asientos, ver `references/dte-posting-templates.md` y `assets/posting-template-example.json`.
 
 ---
 
-## Referencias internas del package
-- `references/chile-tax-notes.md`
-- `references/dte-posting-templates.md`
-- `references/reporting-formulas.md`
-- `references/closing-checklist.md`
-- `references/prisma-modeling-guidelines.md`
-- `assets/prisma-schema-starter.prisma`
-- `scripts/*.sql`
+## Referencias del package
 
----
-
-## Cierre
-Prioriza:
-- correctitud contable
-- trazabilidad
-- parametrización tributaria
-- diseño sólido en NestJS + Prisma
-- salidas accionables (schema, services, SQL, asientos, checklists)
+- `references/chile-tax-notes.md` — IVA, DTE, reglas SII
+- `references/dte-posting-templates.md` — plantillas DTE → asientos
+- `references/reporting-formulas.md` — fórmulas de reportes financieros/tributarios
+- `references/closing-checklist.md` — checklist cierre mensual/anual
+- `references/prisma-modeling-guidelines.md` — modelado contable en Prisma
+- `assets/prisma-schema-starter.prisma` — schema completo starter
+- `assets/chart-of-accounts-template.csv` — plan de cuentas base Chile
+- `assets/posting-template-example.json` — ejemplo JSON de plantilla de posteo
+- `scripts/*.sql` — trial balance, general ledger, VAT summary, bank reconciliation
