@@ -1,0 +1,11 @@
+code,name,type,isTaxAccount,isControlAccount,currency,notes
+1.1.01.001,Caja,ASSET,false,false,CLP,Caja chica / efectivo
+1.1.02.001,Banco Cuenta Corriente,ASSET,false,false,CLP,Banco principal
+1.1.03.001,Clientes,ASSET,false,true,CLP,Cuenta control CxC
+1.1.04.001,IVA Crédito Fiscal,ASSET,true,false,CLP,IVA compras
+2.1.01.001,Proveedores,LIABILITY,false,true,CLP,Cuenta control CxP
+2.1.02.001,IVA Débito Fiscal,LIABILITY,true,false,CLP,IVA ventas
+3.1.01.001,Capital,EQUITY,false,false,CLP,Capital aportado
+4.1.01.001,Ingresos por Ventas,REVENUE,false,false,CLP,Ventas afectas/exentas según detalle
+5.1.01.001,Costo de Ventas,EXPENSE,false,false,CLP,Costo mercaderías
+5.2.01.001,Gastos Administrativos,EXPENSE,false,false,CLP,Gastos generales
